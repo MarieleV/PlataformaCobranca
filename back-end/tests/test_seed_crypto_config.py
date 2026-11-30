@@ -239,7 +239,8 @@ def test_producao_com_sms_real_exige_so_as_chaves_do_sms():
 
     mensagem = str(erro.value)
     assert "TWILIO_SMS_FROM" in mensagem
-    assert "TWILIO_WHATSAPP_FROM" not in mensagem and "SENDGRID_API_KEY" not in mensagem
+    assert "TWILIO_WHATSAPP_FROM" not in mensagem
+    assert "SENDGRID_API_KEY" not in mensagem
 
 
 def test_envio_real_canais_normaliza_espacos_e_maiusculas():

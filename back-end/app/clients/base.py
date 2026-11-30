@@ -33,5 +33,10 @@ class ResultadoEnvio:
 
 
 class ClienteCanal(Protocol):
+    """Contrato de todo cliente de canal. Os clientes herdam dele explicitamente:
+    nem todo canal usa todos os parâmetros (o SMS não tem assunto), mas a
+    assinatura é a mesma para o disparo tratar os canais de forma igual.
+    """
+
     def enviar(self, destino: str, mensagem: str, assunto: str | None = None) -> ResultadoEnvio:
         """Envia a mensagem. Nunca levanta exceção por falha do provedor."""

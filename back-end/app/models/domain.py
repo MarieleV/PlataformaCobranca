@@ -32,6 +32,11 @@ from datetime import time
 from app.core.database import Base
 from app.core.datas import hoje
 
+# Alvos de chave estrangeira e ordenação de índice repetidos em várias tabelas
+FK_USUARIOS = "usuarios.id"
+FK_LOTES = "lotes.id"
+CRIADO_EM_DESC = "criado_em DESC"
+
 
 # --------------------------------------------------------------------------
 # Enums (valores idênticos ao RFC; nomes dos tipos no PostgreSQL padronizados)
@@ -113,7 +118,7 @@ class Usuario(Base):
     # SET NULL: excluir quem criou não pode apagar nem bloquear os criados.
     criado_por = Column(
         UUID(as_uuid=True),
-        ForeignKey("usuarios.id", ondelete="SET NULL", name="fk_usuarios_criado_por"),
+        ForeignKey(FK_USUARIOS, ondelete="SET NULL", name="fk_usuarios_criado_por"),
         nullable=True,
     )
     criado_em = _criado_em()
@@ -132,11 +137,11 @@ class Lote(Base):
     __tablename__ = "lotes"
     __table_args__ = (
         Index("idx_lotes_usuario", "usuario_id"),
-        Index("idx_lotes_criado_em", text("criado_em DESC")),
+        Index("idx_lotes_criado_em", text(CRIADO_EM_DESC)),
     )
 
     id = _uuid_pk()
-    usuario_id = Column(UUID(as_uuid=True), ForeignKey("usuarios.id"), nullable=False)
+    usuario_id = Column(UUID(as_uuid=True), ForeignKey(FK_USUARIOS), nullable=False)
     nome_arquivo = Column(String(255), nullable=False)
     status = Column(
         _enum(StatusLoteEnum, "status_lote"),
@@ -168,7 +173,7 @@ class ErroLote(Base):
 
     id = _uuid_pk()
     lote_id = Column(
-        UUID(as_uuid=True), ForeignKey("lotes.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey(FK_LOTES, ondelete="CASCADE"), nullable=False
     )
     numero_linha = Column(Integer, nullable=False)
     campo = Column(String(100), nullable=False)
@@ -186,7 +191,7 @@ class Devedor(Base):
     )
 
     id = _uuid_pk()
-    lote_id = Column(UUID(as_uuid=True), ForeignKey("lotes.id"), nullable=False)
+    lote_id = Column(UUID(as_uuid=True), ForeignKey(FK_LOTES), nullable=False)
     # Guarde apenas os dígitos (11 para CPF, 14 para CNPJ) para a unicidade
     # funcionar independentemente da máscara usada no arquivo.
     cpf_cnpj = Column(String(18), unique=True, nullable=False)
@@ -234,7 +239,7 @@ class RegraCobranca(Base):
     )
 
     id = _uuid_pk()
-    usuario_id = Column(UUID(as_uuid=True), ForeignKey("usuarios.id"), nullable=False)
+    usuario_id = Column(UUID(as_uuid=True), ForeignKey(FK_USUARIOS), nullable=False)
     nome = Column(String(150), nullable=False)
     dias_atraso = Column(Integer, nullable=False)
     canal = Column(_enum(CanalEnum, "canal_disparo"), nullable=False)
@@ -254,7 +259,7 @@ class Job(Base):
         # Um job por regra e por dia: a trava contra disparo em duplicidade
         UniqueConstraint("regra_id", "dia_referencia", name="uq_jobs_regra_dia"),
         Index("idx_jobs_regra", "regra_id"),
-        Index("idx_jobs_status_criado", "status", text("criado_em DESC")),
+        Index("idx_jobs_status_criado", "status", text(CRIADO_EM_DESC)),
     )
 
     id = _uuid_pk()
@@ -264,7 +269,7 @@ class Job(Base):
     # Dia (em Brasília) a que o job se refere: define quem era elegível
     dia_referencia = Column(Date, nullable=False, default=hoje)
     # Nulo = job da régua geral (não vinculado a um lote específico)
-    lote_id = Column(UUID(as_uuid=True), ForeignKey("lotes.id"), nullable=True)
+    lote_id = Column(UUID(as_uuid=True), ForeignKey(FK_LOTES), nullable=True)
     status = Column(
         _enum(StatusJobEnum, "status_job"),
         nullable=False,
@@ -285,7 +290,7 @@ class Job(Base):
 class Comunicacao(Base):
     __tablename__ = "comunicacoes"
     __table_args__ = (
-        Index("idx_comunicacoes_devedor", "devedor_id", text("criado_em DESC")),
+        Index("idx_comunicacoes_devedor", "devedor_id", text(CRIADO_EM_DESC)),
         Index("idx_comunicacoes_job", "job_id"),
         # Fila de reenvios (RN07): só as comunicações ainda por tentar
         Index(
@@ -321,8 +326,8 @@ class LogAuditoria(Base):
 
     __tablename__ = "logs_auditoria"
     __table_args__ = (
-        Index("idx_auditoria_criado_em", text("criado_em DESC")),
-        Index("idx_auditoria_usuario", "usuario_id", text("criado_em DESC")),
+        Index("idx_auditoria_criado_em", text(CRIADO_EM_DESC)),
+        Index("idx_auditoria_usuario", "usuario_id", text(CRIADO_EM_DESC)),
         Index("idx_auditoria_entidade", "entidade", "entidade_id"),
     )
 
@@ -331,7 +336,7 @@ class LogAuditoria(Base):
     # fica auditada, com o id do usuário removido em entidade_id).
     usuario_id = Column(
         UUID(as_uuid=True),
-        ForeignKey("usuarios.id", ondelete="SET NULL", name="fk_logs_auditoria_usuario"),
+        ForeignKey(FK_USUARIOS, ondelete="SET NULL", name="fk_logs_auditoria_usuario"),
         nullable=True,
     )
     acao = Column(String(100), nullable=False)

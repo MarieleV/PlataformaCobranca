@@ -1,7 +1,7 @@
 """SMS e WhatsApp pela API REST do Twilio (sem SDK: só HTTP)."""
 import httpx
 
-from app.clients.base import ResultadoEnvio
+from app.clients.base import ClienteCanal, ResultadoEnvio
 
 URL_TWILIO = "https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
 
@@ -25,7 +25,7 @@ def para_e164(telefone: str) -> str:
     return telefone if telefone.startswith("+") else f"+55{digitos}"
 
 
-class _TwilioBase:
+class _TwilioBase(ClienteCanal):
     prefixo = ""
 
     def __init__(

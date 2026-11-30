@@ -183,7 +183,8 @@ def test_criar_job_e_idempotente_no_dia(db, criar_regra, criar_devedor):
     primeiro = criar_job(db, regra, SEGUNDA, brt())
     segundo = criar_job(db, regra, SEGUNDA, brt(hora=11))
 
-    assert primeiro is not None and segundo is None
+    assert primeiro is not None
+    assert segundo is None
     assert len(comunicacoes(db)) == 1
     assert len(db.scalars(select(Job)).all()) == 1
 
@@ -196,7 +197,8 @@ def test_mesma_regra_em_outro_dia_cria_novo_job(db, criar_regra, criar_devedor):
     criar_job(db, regra, SEGUNDA, brt())
     terca = criar_job(db, regra, SEGUNDA + timedelta(days=1), brt(10))
 
-    assert terca is not None and terca.total_alvos == 1
+    assert terca is not None
+    assert terca.total_alvos == 1
 
 
 # --------------------------------------------------------------------------
@@ -254,7 +256,8 @@ def test_agendar_dia_seguinte_cria_novo_job(db, criar_regra, criar_devedor):
     agendar_jobs(db, brt(9, 10))
     novos = agendar_jobs(db, brt(10, 10))
 
-    assert len(novos) == 1 and novos[0].dia_referencia == SEGUNDA + timedelta(days=1)
+    assert len(novos) == 1
+    assert novos[0].dia_referencia == SEGUNDA + timedelta(days=1)
 
 
 def test_um_job_com_erro_nao_derruba_os_outros(db, criar_regra, criar_devedor, monkeypatch):
@@ -294,7 +297,8 @@ def test_envio_com_sucesso_grava_o_resultado(db, criar_regra, criar_devedor):
     assert comunicacao.tentativas == 1
     assert comunicacao.id_externo == "ext-1"
     assert utc(comunicacao.enviado_em) == utc(brt())
-    assert comunicacao.proxima_tentativa_em is None and comunicacao.codigo_erro is None
+    assert comunicacao.proxima_tentativa_em is None
+    assert comunicacao.codigo_erro is None
     db.refresh(devedor)
     assert devedor.status == StatusDevedorEnum.comunicado
     assert cliente.destinos == ["ana@exemplo.com"]
@@ -389,7 +393,8 @@ def test_processa_em_varios_lotes(db, criar_regra, criar_devedor):
 
     resumo = processar_fila(db, brt(), provedor(cliente), tamanho_lote=2)
 
-    assert resumo.enviados == 5 and len(cliente.chamadas) == 5
+    assert resumo.enviados == 5
+    assert len(cliente.chamadas) == 5
 
 
 def test_sem_orcamento_de_tempo_nada_e_enviado(db, criar_regra, criar_devedor):
@@ -477,7 +482,8 @@ def test_reenvio_com_sucesso_na_segunda_tentativa(db, criar_regra, criar_devedor
     (comunicacao,) = comunicacoes(db)
     assert comunicacao.status == StatusComunicacaoEnum.enviado
     assert comunicacao.tentativas == 2
-    assert comunicacao.proxima_tentativa_em is None and comunicacao.codigo_erro is None
+    assert comunicacao.proxima_tentativa_em is None
+    assert comunicacao.codigo_erro is None
     job = job_unico(db)
     assert (job.status, job.total_sucesso, job.total_falhas) == (StatusJobEnum.concluido, 1, 0)
 

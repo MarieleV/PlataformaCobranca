@@ -68,7 +68,8 @@ def test_ciclo_com_falha_simulada_agenda_reenvio(db, criar_regra, criar_devedor)
 
     assert resultado["reenvios_agendados"] == 1
     comunicacao = _comunicacoes(db)[0]
-    assert comunicacao.status == StatusComunicacaoEnum.falha and comunicacao.proxima_tentativa_em is not None
+    assert comunicacao.status == StatusComunicacaoEnum.falha
+    assert comunicacao.proxima_tentativa_em is not None
 
 
 def test_ciclo_repetido_nao_duplica_job_nem_envio(db, criar_regra, criar_devedor):
@@ -78,7 +79,8 @@ def test_ciclo_repetido_nao_duplica_job_nem_envio(db, criar_regra, criar_devedor
     ciclo_de_disparo()
     segundo = ciclo_de_disparo()
 
-    assert segundo["jobs_criados"] == 0 and segundo["enviados"] == 0
+    assert segundo["jobs_criados"] == 0
+    assert segundo["enviados"] == 0
     assert len(_comunicacoes(db)) == 1
 
 
@@ -89,7 +91,8 @@ def test_ciclo_fora_da_janela_nao_faz_nada(db, criar_regra, criar_devedor, monke
 
     resultado = ciclo_de_disparo()
 
-    assert resultado["jobs_criados"] == 0 and resultado["fora_da_janela"] is True
+    assert resultado["jobs_criados"] == 0
+    assert resultado["fora_da_janela"] is True
     assert db.scalars(select(Job)).all() == []
 
 

@@ -138,6 +138,29 @@ def _limpar_processamento_parcial(db, lote: Lote) -> None:
     lote.total_rejeitados = 0
 
 
+def _campos_do_devedor(dados: dict, atualizacao: bool) -> dict:
+    """Colunas do devedor a gravar a partir de uma linha válida.
+
+    Na atualização (CPF/CNPJ já existente) o lote de origem e o status são
+    mantidos. O arquivo é a fonte da verdade dos dados, mas um contato em
+    branco não apaga o que já existe.
+    """
+    campos = {
+        "nome": dados["nome"],
+        "email": dados["email"],
+        "telefone": dados["telefone"],
+        "whatsapp": dados["whatsapp"],
+        "valor_divida_enc": criptografar_decimal(dados["valor_divida"]),
+        "data_vencimento": dados["data_vencimento"],
+    }
+    if not atualizacao:
+        return campos
+    return {
+        c: v for c, v in campos.items()
+        if v is not None or c not in ("email", "telefone", "whatsapp")
+    }
+
+
 # --------------------------------------------------------------------------
 # Task
 # --------------------------------------------------------------------------
@@ -194,22 +217,10 @@ def _processar(db, lote: Lote, caminho_arquivo: str) -> str:
         else:
             dados = resultado.dados
             vistos[dados["cpf_cnpj"]] = numero_linha
-            campos = {
-                "nome": dados["nome"],
-                "email": dados["email"],
-                "telefone": dados["telefone"],
-                "whatsapp": dados["whatsapp"],
-                "valor_divida_enc": criptografar_decimal(dados["valor_divida"]),
-                "data_vencimento": dados["data_vencimento"],
-            }
-            if dados["cpf_cnpj"] in existentes:
-                # Mantém lote de origem e status. O arquivo é a fonte da verdade
-                # dos dados, mas um contato em branco não apaga o que já existe.
+            existente = dados["cpf_cnpj"] in existentes
+            campos = _campos_do_devedor(dados, atualizacao=existente)
+            if existente:
                 atualizados += 1
-                campos = {
-                    c: v for c, v in campos.items()
-                    if v is not None or c not in ("email", "telefone", "whatsapp")
-                }
                 atualizacoes.append({"id": existentes[dados["cpf_cnpj"]][0], **campos})
             else:
                 importados += 1

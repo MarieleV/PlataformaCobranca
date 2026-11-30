@@ -135,7 +135,8 @@ def test_horarios_fora_da_janela_da_rn05(como, horario):
     resposta = como(CargoEnum.gestor).post("/regras/", json=_corpo(horario_disparo=horario))
 
     assert resposta.status_code == 422
-    assert "08:00" in resposta.text and "20:00" in resposta.text
+    assert "08:00" in resposta.text
+    assert "20:00" in resposta.text
 
 
 @pytest.mark.parametrize(
