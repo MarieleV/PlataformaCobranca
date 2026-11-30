@@ -192,7 +192,7 @@ Pontos de controle:
 - **Instância única.** Uma só EC2 e banco Single-AZ: uma falha da máquina ou da zona tira o sistema do ar até a recuperação. Adequado para o TCC; uso real pediria múltiplas zonas.
 - **Observabilidade fora da produção.** Prometheus e Grafana não foram implantados na AWS para não disputar a memória da `t3.small`; as métricas são demonstradas no ambiente local.
 - **CPU com créditos.** No modo Padrão, a `t3.small` fica mais lenta quando esgota os créditos de CPU; testes de carga longos contra produção podem medir essa limitação, e não a aplicação.
-- **Disparos reais.** O SendGrid foi validado em produção em 24/11/2026 (e-mail de teste recebido) e é ligado só em demonstrações, com base controlada. SMS e WhatsApp (Twilio) seguem simulados: a conta Twilio não foi configurada, e o WhatsApp em produção exige templates aprovados pela Meta.
+- **Disparos reais.** O SendGrid foi validado em produção em 24/11/2026 (e-mail de teste recebido) e na demonstração de 30/11/2026, com a régua disparando para 3 destinatários reais (seção 10.1); ele é ligado só em demonstrações, com base controlada. SMS e WhatsApp (Twilio) seguem simulados: a conta Twilio não foi configurada, e o WhatsApp em produção exige templates aprovados pela Meta.
 - **Status "entregue".** Depende de webhooks dos provedores, não implementados: "enviado" significa aceito pelo provedor.
 - **Domínio gratuito.** O DuckDNS atende ao TCC; uso real pediria domínio próprio.
 
@@ -217,3 +217,20 @@ Capturas sugeridas (não incluem segredos; antes de capturar, confira que nenhum
 | 11 | Orçamento configurado | Console AWS → Billing → Budgets |
 | 12 | E-mail real entregue pelo SendGrid | SendGrid → Activity, filtrado pelo e-mail do teste (status *Delivered*); de preferência o envio da demonstração com a régua, não só o do `testar_provedores` |
 | 13 | E-mail recebido | Caixa de entrada com a mensagem da régua (oculte o endereço pessoal, se quiser) |
+
+### 10.1 Demonstração com envio real (30/11/2026)
+
+Ensaio feito em produção seguindo o roteiro "Demonstração com envio real" do `deploy/README.md`: lote com 3 destinatários que aceitaram receber (a autora, um e-mail institucional dela e o professor orientador), vencidos há 37 dias (atraso que nenhum outro devedor da base tinha); regra de e-mail D+37 criada inativa; elegíveis conferidos (só as 3 pessoas do lote); envio real ligado só para o e-mail (`ENVIO_SIMULADO=false`, `ENVIO_REAL_CANAIS=email`); regra ativada e executada. Os 3 e-mails foram aceitos e entregues pelo SendGrid (resposta SMTP `250`) e chegaram às caixas de entrada. Depois, a regra foi desativada e a produção voltou ao modo simulado. Os endereços de e-mail foram desfocados nas capturas.
+
+![SendGrid Activity: os 3 e-mails da régua (30/11) e os 2 testes de 24/11 com status Entregue](imagens/deploy/12-sendgrid-activity.png)
+
+*Figura 3 — Captura 12: SendGrid → Activity. As três primeiras linhas são o disparo da régua de cobrança; as duas últimas, os testes de 24/11 com `app.testar_provedores`. O horário do SendGrid está em UTC (14h20 = 11h20 em Brasília).*
+
+![E-mail da régua recebido no Gmail, com as variáveis do template preenchidas](imagens/deploy/13-email-recebido.png)
+
+*Figura 4 — Captura 13: mensagem recebida, com as variáveis `{primeiro_nome}`, `{valor}`, `{data_vencimento}` e `{dias_atraso}` preenchidas a partir dos dados do devedor (o valor da dívida é descriptografado só no momento do envio).*
+
+> [!NOTE]
+> O "R$ R$" da mensagem vem do template da demonstração, não do sistema: a variável `{valor}` já inclui o símbolo da moeda, e o template escreveu "R$ {valor}". Basta usar `{valor}` sozinho.
+
+**Lição do ensaio:** na primeira tentativa a API não subiu com o envio real ligado, porque a EC2 ainda rodava uma imagem anterior à configuração por canal (`ENVIO_REAL_CANAIS`) e exigia as credenciais da Twilio. Um `docker compose pull` resolveu. Por isso o roteiro agora confere a configuração lida pela API antes de ativar a regra.
