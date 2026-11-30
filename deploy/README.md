@@ -253,7 +253,11 @@ Num dia útil, entre 8h e 19h55 (Brasília), fora de feriado. SMS e WhatsApp con
 3. **Importe um lote** só com pessoas que aceitaram receber (o seu e-mail, colegas), com esse vencimento. O modo ainda é simulado.
 4. **Na Régua:** desative as **outras regras de e-mail** e crie a regra da demo (e-mail, 37 dias, horário 08:00). **Não a ative ainda**: se ela rodar no modo simulado, o envio simulado conta como sucesso do dia (RN03) e o real não sai mais.
 5. **Confira os elegíveis** da regra da demo: só podem aparecer as pessoas do lote.
-6. **Ligue o envio real** por SSH: no `~/cobranca/.env`, `ENVIO_SIMULADO=false` e `ENVIO_REAL_CANAIS=email`; depois `docker compose up -d` e `docker compose ps` (todos *healthy*).
+6. **Ligue o envio real** por SSH: no `~/cobranca/.env`, `ENVIO_SIMULADO=false` e `ENVIO_REAL_CANAIS=email`; depois `docker compose pull` (garante a imagem mais recente), `docker compose up -d` e `docker compose ps` (todos *healthy*). Confira o que a API leu **antes** de ativar a regra:
+   ```bash
+   docker compose exec api python -c "from app.core.config import settings as s; print('simulado:', s.envio_simulado, '| reais:', sorted(s.canais_envio_real))"
+   ```
+   Esperado: `simulado: False | reais: ['email']`. No template, use `{valor}` sem "R$" antes (a variável já traz o símbolo).
 7. **Ative a regra da demo.** O beat dispara em até 5 minutos. Acompanhe em Monitoramento (job e comunicações) e no SendGrid → Activity.
 8. **Depois da demo:** desative a regra, volte a `ENVIO_SIMULADO=true` e rode `docker compose up -d`.
 
