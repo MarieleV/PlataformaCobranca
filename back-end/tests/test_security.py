@@ -72,7 +72,8 @@ def test_verificacao_dummy_nao_lanca_erro():
 def test_criacao_e_validade_jwt():
     token = create_access_token({"sub": "id-do-usuario"})
 
-    assert isinstance(token, str) and token
+    assert isinstance(token, str)
+    assert token
     payload = decode_token(token, ACCESS_TOKEN_TYPE)
     assert payload["sub"] == "id-do-usuario"
     assert payload["type"] == ACCESS_TOKEN_TYPE

@@ -40,7 +40,8 @@ def test_simulado_envia_e_devolve_id_unico():
     b = cliente.enviar("ana@exemplo.com", "Oi")
 
     assert a.status == StatusEnvio.ENVIADO
-    assert a.id_externo.startswith("sim-") and a.id_externo != b.id_externo
+    assert a.id_externo.startswith("sim-")
+    assert a.id_externo != b.id_externo
 
 
 @pytest.mark.parametrize("destino", ["bounce@exemplo.com", "BOUNCE@exemplo.com", "47999990000"])

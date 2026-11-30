@@ -112,7 +112,8 @@ def _rodar(args, resultado=None, monkeypatch=None, **config):
 def test_comando_exige_credenciais(monkeypatch):
     codigo, texto, cliente = _rodar(["email", "a@b.com"], monkeypatch=monkeypatch, sendgrid_api_key="", email_remetente="")
     assert codigo == 2
-    assert "SENDGRID_API_KEY" in texto and "EMAIL_REMETENTE" in texto
+    assert "SENDGRID_API_KEY" in texto
+    assert "EMAIL_REMETENTE" in texto
     assert cliente.chamadas == []
 
 
@@ -124,7 +125,9 @@ def test_comando_sucesso(monkeypatch):
     assert codigo == 0
     assert "abc-123" in texto
     destino, mensagem, assunto = cliente.chamadas[0]
-    assert destino == "eu@exemplo.com" and "TESTE" in mensagem and "Teste" in assunto
+    assert destino == "eu@exemplo.com"
+    assert "TESTE" in mensagem
+    assert "Teste" in assunto
 
 
 @pytest.mark.parametrize("canal, campo", [("sms", "twilio_sms_from"), ("whatsapp", "twilio_whatsapp_from")])
@@ -143,7 +146,8 @@ def test_comando_mostra_a_falha(monkeypatch):
         monkeypatch=monkeypatch, twilio_account_sid="AC1", twilio_auth_token="t", twilio_sms_from="+1",
     )
     assert codigo == 1
-    assert "21211" in texto and "bounce" in texto
+    assert "21211" in texto
+    assert "bounce" in texto
 
 
 def test_comando_falha_temporaria(monkeypatch):
@@ -151,7 +155,8 @@ def test_comando_falha_temporaria(monkeypatch):
         ["email", "a@b.com"], ResultadoEnvio.temporaria("401", "Unauthorized"),
         monkeypatch=monkeypatch, sendgrid_api_key="SG.x", email_remetente="c@e.com",
     )
-    assert codigo == 1 and "temporária" in texto
+    assert codigo == 1
+    assert "temporária" in texto
 
 
 def test_comando_monta_o_cliente_real_correto(monkeypatch):
