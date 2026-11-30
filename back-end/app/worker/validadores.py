@@ -133,52 +133,58 @@ def _limitar(texto: str) -> str:
     return texto[:500]  # cabe em erros_lote.valor_informado
 
 
+def _checar_obrigatorio(
+    erros: list[ErroValidacao], campo: str, bruto: str, valido: bool, regra: str
+) -> None:
+    """Campo obrigatório: vazio ou inválido rejeita a linha (um erro por campo)."""
+    if not bruto:
+        erros.append(ErroValidacao(campo, MSG_OBRIGATORIO, ""))
+    elif not valido:
+        erros.append(ErroValidacao(campo, regra, _limitar(bruto)))
+
+
 def validar_linha(linha: dict) -> ResultadoLinha:
     """Valida uma linha e devolve os dados limpos ou todos os erros encontrados."""
     erros: list[ErroValidacao] = []
 
-    def registrar(campo: str, regra: str, valor: str) -> None:
-        erros.append(ErroValidacao(campo, regra, _limitar(valor)))
-
     documento_bruto = _texto(linha.get("cpf_cnpj"))
     documento = normalizar_documento(documento_bruto)
-    if not documento_bruto:
-        registrar("cpf_cnpj", MSG_OBRIGATORIO, "")
-    elif not validar_cpf_cnpj(documento_bruto):
-        registrar("cpf_cnpj", "CPF/CNPJ inválido (tamanho ou dígito verificador incorreto)", documento_bruto)
+    _checar_obrigatorio(
+        erros, "cpf_cnpj", documento_bruto, validar_cpf_cnpj(documento_bruto),
+        "CPF/CNPJ inválido (tamanho ou dígito verificador incorreto)",
+    )
 
     nome = _texto(linha.get("nome"))
-    if not nome:
-        registrar("nome", MSG_OBRIGATORIO, "")
-    elif len(nome) > TAMANHO_MAXIMO_NOME:
-        registrar("nome", f"Nome excede {TAMANHO_MAXIMO_NOME} caracteres", nome)
+    _checar_obrigatorio(
+        erros, "nome", nome, len(nome) <= TAMANHO_MAXIMO_NOME,
+        f"Nome excede {TAMANHO_MAXIMO_NOME} caracteres",
+    )
 
     email = _texto(linha.get("email"))
-    if not email:
-        registrar("email", MSG_OBRIGATORIO, "")
-    elif not validar_email(email):
-        registrar("email", "Formato de e-mail inválido", email)
+    _checar_obrigatorio(erros, "email", email, validar_email(email), "Formato de e-mail inválido")
 
     valor_bruto = _texto(linha.get("valor_divida"))
     valor = converter_valor(valor_bruto)
-    if not valor_bruto:
-        registrar("valor_divida", MSG_OBRIGATORIO, "")
-    elif valor is None:
-        registrar("valor_divida", "Valor deve ser numérico positivo (ex: 1500.00)", valor_bruto)
+    _checar_obrigatorio(
+        erros, "valor_divida", valor_bruto, valor is not None,
+        "Valor deve ser numérico positivo (ex: 1500.00)",
+    )
 
     data_bruta = _texto(linha.get("data_vencimento"))
     vencimento = converter_data(data_bruta)
-    if not data_bruta:
-        registrar("data_vencimento", MSG_OBRIGATORIO, "")
-    elif vencimento is None:
-        registrar("data_vencimento", "Formato de data inválido (use DD/MM/AAAA ou AAAA-MM-DD)", data_bruta)
+    _checar_obrigatorio(
+        erros, "data_vencimento", data_bruta, vencimento is not None,
+        "Formato de data inválido (use DD/MM/AAAA ou AAAA-MM-DD)",
+    )
 
     telefones: dict[str, str | None] = {}
     for campo in COLUNAS_OPCIONAIS:
         bruto = _texto(linha.get(campo))
         telefones[campo] = normalizar_telefone(bruto) if bruto else None
         if bruto and telefones[campo] is None:
-            registrar(campo, "Telefone inválido (use DDD + número, ex: 47999990000)", bruto)
+            erros.append(ErroValidacao(
+                campo, "Telefone inválido (use DDD + número, ex: 47999990000)", _limitar(bruto)
+            ))
 
     if erros:
         return ResultadoLinha(erros=erros)
