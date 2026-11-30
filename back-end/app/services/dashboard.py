@@ -138,7 +138,7 @@ def conversao(db: Session, inicio: datetime, fim: datetime) -> tuple[int, int]:
 
 
 def devedores_por_status(db: Session) -> dict[StatusDevedorEnum, int]:
-    resultado = {status: 0 for status in StatusDevedorEnum}
+    resultado = dict.fromkeys(StatusDevedorEnum, 0)
     for status, total in db.execute(
         select(Devedor.status, func.count()).group_by(Devedor.status)
     ):

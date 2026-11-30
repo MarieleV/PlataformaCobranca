@@ -9,10 +9,10 @@ SendGrid/Twilio. O destino controla o resultado (útil para demonstrar o reenvio
 """
 import uuid
 
-from app.clients.base import ResultadoEnvio
+from app.clients.base import ClienteCanal, ResultadoEnvio
 
 
-class ClienteSimulado:
+class ClienteSimulado(ClienteCanal):
     def __init__(self, canal: str):
         self.canal = canal
 

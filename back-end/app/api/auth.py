@@ -1,4 +1,5 @@
 import uuid
+from typing import Annotated
 
 import jwt
 import redis
@@ -43,6 +44,8 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
+
+UsuarioLogado = Annotated[Usuario, Depends(get_current_user)]
 
 
 def _emitir_tokens(response: Response, usuario: Usuario) -> None:
@@ -163,7 +166,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 
 @router.get("/me", response_model=UsuarioAutenticado)
-def me(current_user: Usuario = Depends(get_current_user)):
+def me(current_user: UsuarioLogado):
     """Dados do usuário logado (o front usa para restaurar a sessão)."""
     return UsuarioAutenticado.de_modelo(current_user)
 
@@ -173,8 +176,8 @@ def trocar_propria_senha(
     dados: TrocarSenhaRequest,
     request: Request,
     response: Response,
+    current_user: UsuarioLogado,
     db: Session = Depends(get_db),
-    current_user: Usuario = Depends(get_current_user),
 ):
     """O próprio usuário troca a senha (qualquer perfil).
 

@@ -1,12 +1,12 @@
 """E-mail pela API v3 do SendGrid (sem SDK: só HTTP)."""
 import httpx
 
-from app.clients.base import ResultadoEnvio
+from app.clients.base import ClienteCanal, ResultadoEnvio
 
 URL_SENDGRID = "https://api.sendgrid.com/v3/mail/send"
 
 
-class EmailClient:
+class EmailClient(ClienteCanal):
     def __init__(
         self,
         api_key: str,
