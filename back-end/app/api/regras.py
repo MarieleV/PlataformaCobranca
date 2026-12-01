@@ -48,6 +48,13 @@ router = APIRouter(prefix="/regras", tags=["Régua de cobrança"])
 
 gestor_ou_admin = role_required([CargoEnum.gestor.value, CargoEnum.administrador.value])
 
+# Erros documentados no OpenAPI (/docs) das rotas que os devolvem
+ERRO_REGRA_NAO_ENCONTRADA = {404: {"description": "Regra não encontrada"}}
+ERRO_TEMPLATE_INVALIDO = {422: {"description": "Template inválido para o canal"}}
+ERRO_REGRA_ATIVA_DUPLICADA = {
+    409: {"description": "Já existe regra ativa para o mesmo canal e dias de atraso"}
+}
+
 
 def _buscar_regra(db: Session, regra_id: uuid.UUID) -> RegraCobranca:
     regra = db.get(RegraCobranca, regra_id)
@@ -117,7 +124,11 @@ def listar_variaveis(_: Usuario = Depends(get_current_user)):
     ]
 
 
-@router.post("/preview", response_model=PreviewResponse)
+@router.post(
+    "/preview",
+    response_model=PreviewResponse,
+    responses={404: {"description": "Devedor não encontrado"}, **ERRO_TEMPLATE_INVALIDO},
+)
 def previa_do_template(
     dados: PreviewRequest,
     db: Session = Depends(get_db),
@@ -202,7 +213,11 @@ def criar_regra(
     return RegraResponse.de_modelo(regra)
 
 
-@router.patch("/{regra_id}", response_model=RegraResponse)
+@router.patch(
+    "/{regra_id}",
+    response_model=RegraResponse,
+    responses={**ERRO_REGRA_NAO_ENCONTRADA, **ERRO_REGRA_ATIVA_DUPLICADA, **ERRO_TEMPLATE_INVALIDO},
+)
 def editar_regra(
     regra_id: uuid.UUID,
     dados: RegraUpdate,
@@ -246,7 +261,11 @@ def editar_regra(
     return RegraResponse.de_modelo(regra)
 
 
-@router.post("/{regra_id}/ativar", response_model=RegraResponse)
+@router.post(
+    "/{regra_id}/ativar",
+    response_model=RegraResponse,
+    responses={**ERRO_REGRA_NAO_ENCONTRADA, **ERRO_REGRA_ATIVA_DUPLICADA, **ERRO_TEMPLATE_INVALIDO},
+)
 def ativar_regra(
     regra_id: uuid.UUID,
     request: Request,
@@ -334,7 +353,17 @@ def devedores_elegiveis(
 DIAS_MAXIMOS_PARA_TRAS = 7
 
 
-@router.post("/{regra_id}/executar", response_model=MensagemResponse, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/{regra_id}/executar",
+    response_model=MensagemResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        **ERRO_REGRA_NAO_ENCONTRADA,
+        409: {"description": "Regra inativa ou já executada para o dia"},
+        422: {"description": "Dia no futuro ou mais de 7 dias atrás"},
+        503: {"description": "Fila de processamento indisponível"},
+    },
+)
 def executar_regra(
     regra_id: uuid.UUID,
     request: Request,

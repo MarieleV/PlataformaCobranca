@@ -45,7 +45,15 @@ def _buscar_lote(db: Session, lote_id: uuid.UUID) -> Lote:
     return lote
 
 
-@router.post("/upload", response_model=UploadLoteResponse)
+@router.post(
+    "/upload",
+    response_model=UploadLoteResponse,
+    responses={
+        413: {"description": "Arquivo maior que o limite de upload"},
+        422: {"description": "Formato inválido (só .csv, .xlsx ou .xls) ou arquivo vazio"},
+        503: {"description": "Fila de processamento indisponível"},
+    },
+)
 def upload_lote(
     file: UploadFile = File(...),
     current_user: Usuario = Depends(role_required(["operador", "gestor", "administrador"])),
