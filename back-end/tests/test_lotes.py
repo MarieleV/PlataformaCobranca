@@ -79,7 +79,8 @@ def test_upload_enfileira_e_cria_lote_pendente(logar, db, fila, pasta_uploads):
     assert lote.status == StatusLoteEnum.pendente
     assert lote.nome_arquivo == "lote.csv"
     assert lote.usuario_id == client.usuario.id
-    assert len(fila) == 1 and fila[0][0] == lote_id
+    assert len(fila) == 1
+    assert fila[0][0] == lote_id
 
 
 @pytest.mark.parametrize("cargo", list(CargoEnum))

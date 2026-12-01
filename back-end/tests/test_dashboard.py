@@ -162,9 +162,11 @@ def test_dashboard_com_dados(como, cenario, comunicacoes_de_hoje):
     assert corpo["periodo"]["taxa_conversao"] == 50.0
 
     email = next(c for c in corpo["por_canal"] if c["canal"] == "email")
-    assert email["sucesso"] == 2 and email["falhas"] == 1
+    assert email["sucesso"] == 2
+    assert email["falhas"] == 1
     sms = next(c for c in corpo["por_canal"] if c["canal"] == "sms")
-    assert sms["disparos"] == 0 and sms["taxa_entrega"] is None
+    assert sms["disparos"] == 0
+    assert sms["taxa_entrega"] is None
 
     assert corpo["timeline"][-1]["dia"] == hoje().isoformat()
     assert corpo["timeline"][-1]["disparos"] == 4

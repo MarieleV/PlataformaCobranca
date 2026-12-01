@@ -78,7 +78,8 @@ def test_job_sem_alvos_tem_100_por_cento(db, como, criar_regra):
 
     corpo = como().get(f"/jobs/{job.id}").json()
 
-    assert corpo["status"] == "concluido" and corpo["progresso_percentual"] == 100.0
+    assert corpo["status"] == "concluido"
+    assert corpo["progresso_percentual"] == 100.0
 
 
 def test_listagem_mais_recentes_primeiro_e_total(db, como, criar_regra):
@@ -100,7 +101,8 @@ def test_filtros_e_paginacao_da_listagem(db, como, cenario, criar_regra):
     assert cliente.get("/jobs/?status=concluido").json()["total"] == 1
     assert cliente.get(f"/jobs/?regra_id={outra.id}").json()["total"] == 1
     pagina = cliente.get("/jobs/?skip=1&limit=1").json()
-    assert pagina["total"] == 2 and len(pagina["itens"]) == 1
+    assert pagina["total"] == 2
+    assert len(pagina["itens"]) == 1
 
 
 @pytest.mark.parametrize("query", ["limit=0", "limit=201", "skip=-1", "status=inexistente", "regra_id=abc"])
@@ -123,11 +125,14 @@ def test_comunicacoes_mostram_status_tentativa_e_erro(como, cenario):
 
     por_nome = {i["devedor_nome"]: i for i in itens}
     assert [i["devedor_nome"] for i in itens] == ["Ana", "Bia", "Caio"]  # ordem alfabética
-    assert por_nome["Ana"]["status"] == "enviado" and por_nome["Ana"]["enviado_em"]
+    assert por_nome["Ana"]["status"] == "enviado"
+    assert por_nome["Ana"]["enviado_em"]
     assert por_nome["Bia"]["status"] == "bounce"
-    assert por_nome["Bia"]["codigo_erro"] == "21211" and por_nome["Bia"]["mensagem_erro"] == "Número inválido"
+    assert por_nome["Bia"]["codigo_erro"] == "21211"
+    assert por_nome["Bia"]["mensagem_erro"] == "Número inválido"
     assert por_nome["Caio"]["status"] == "falha"
-    assert por_nome["Caio"]["tentativas"] == 1 and por_nome["Caio"]["proxima_tentativa_em"]
+    assert por_nome["Caio"]["tentativas"] == 1
+    assert por_nome["Caio"]["proxima_tentativa_em"]
 
 
 def test_filtro_e_paginacao_das_comunicacoes(como, cenario):
@@ -136,13 +141,15 @@ def test_filtro_e_paginacao_das_comunicacoes(como, cenario):
 
     assert [i["devedor_nome"] for i in cliente.get(f"{base}?status=bounce").json()["itens"]] == ["Bia"]
     pagina = cliente.get(f"{base}?skip=1&limit=1").json()
-    assert pagina["total"] == 3 and [i["devedor_nome"] for i in pagina["itens"]] == ["Bia"]
+    assert pagina["total"] == 3
+    assert [i["devedor_nome"] for i in pagina["itens"]] == ["Bia"]
 
 
 def test_comunicacoes_nunca_expoem_a_mensagem_nem_contatos(como, cenario):
     texto = como().get(f"/jobs/{cenario['job'].id}/comunicacoes").text
 
-    assert "ana@exemplo.com" not in texto and "47999991234" not in texto
+    assert "ana@exemplo.com" not in texto
+    assert "47999991234" not in texto
     assert "Olá" not in texto
 
 
@@ -219,7 +226,8 @@ def test_data_muito_antiga_e_recusada(como, criar_regra, fila):
 
     resposta = como(CargoEnum.gestor).post(f"/regras/{criar_regra().id}/executar", json={"dia": antiga})
 
-    assert resposta.status_code == 422 and "7 dias" in resposta.json()["detail"]
+    assert resposta.status_code == 422
+    assert "7 dias" in resposta.json()["detail"]
 
 
 def test_regra_ja_executada_no_dia_da_409(db, como, criar_regra, fila):
@@ -228,7 +236,8 @@ def test_regra_ja_executada_no_dia_da_409(db, como, criar_regra, fila):
 
     resposta = como(CargoEnum.gestor).post(f"/regras/{regra.id}/executar")
 
-    assert resposta.status_code == 409 and fila.pedidos == []
+    assert resposta.status_code == 409
+    assert fila.pedidos == []
 
 
 def test_executar_regra_inexistente(como, fila):

@@ -40,7 +40,8 @@ def test_variavel_desconhecida_lista_as_disponiveis():
         validar_template("Oi {cpf} e {telefone}", CanalEnum.email)
 
     mensagem = str(erro.value)
-    assert "{cpf}" in mensagem and "{telefone}" in mensagem
+    assert "{cpf}" in mensagem
+    assert "{telefone}" in mensagem
     assert "{primeiro_nome}" in mensagem  # sugere as válidas
 
 

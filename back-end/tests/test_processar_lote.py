@@ -100,7 +100,8 @@ def test_linhas_validas_e_invalidas(db, novo_lote, escrever_csv, processar):
     assert lote.status == StatusLoteEnum.concluido
     assert (lote.total_registros, lote.total_importados, lote.total_rejeitados) == (3, 2, 1)
     assert "2 importados, 0 atualizados, 1 rejeitados" in mensagem
-    assert lote.iniciado_em is not None and lote.finalizado_em is not None
+    assert lote.iniciado_em is not None
+    assert lote.finalizado_em is not None
     assert len(_devedores(db, lote.id)) == 2
 
 
