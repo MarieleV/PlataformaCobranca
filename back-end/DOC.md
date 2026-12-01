@@ -246,7 +246,13 @@ O workflow `.github/workflows/ci.yml` roda a cada push e pull request:
   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
   ```
 
-  Prometheus em <http://localhost:9090> e Grafana em <http://localhost:3000>.
+  Prometheus em <http://localhost:9090> e Grafana em <http://localhost:3000> (usuário `admin`, senha de `GRAFANA_ADMIN_PASSWORD`, padrão `admin`).
+- **Painel pronto no Grafana** ("Plataforma de Cobrança · Monitoramento", página inicial do Grafana), carregado de `monitoring/grafana/provisioning/dashboards/cobranca.json`, com atualização a cada 30 s:
+  - *Saúde do sistema*: API no ar, acesso ao banco, requisições por segundo, P95 (meta de 300 ms do RNF02), % de erros 5xx e jobs em execução.
+  - *Desempenho da API*: requisições e P95 por rota, respostas por tipo (2xx/4xx/5xx) e P50/P95/P99.
+  - *Cobrança*: taxa de entrega (meta de 95%) e de conversão, devedores por status, comunicações de hoje por canal e resultado, jobs e lotes por status.
+
+  Os gráficos de requisições só têm dados depois que alguém usa o sistema. Alterações feitas na tela não são gravadas: para mudar o painel, exporte o JSON e substitua o arquivo.
 
 ---
 
