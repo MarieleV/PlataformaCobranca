@@ -1,0 +1,13 @@
+# Carrega os painéis JSON desta pasta ao subir o Grafana (RNF08).
+# Alterações feitas na tela não são gravadas de volta: para mudar o painel,
+# exporte o JSON (Compartilhar → Exportar) e substitua o cobranca.json.
+apiVersion: 1
+providers:
+  - name: cobranca
+    folder: Plataforma de Cobrança
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards

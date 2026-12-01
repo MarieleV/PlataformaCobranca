@@ -1,6 +1,12 @@
 apiVersion: 1
+# Recria a fonte com uid fixo ("prometheus"), usado pelo painel
+# dashboards/cobranca.json (também em volumes do Grafana criados antes do uid).
+deleteDatasources:
+  - name: Prometheus
+    orgId: 1
 datasources:
   - name: Prometheus
+    uid: prometheus
     type: prometheus
     access: proxy
     url: http://prometheus:9090
