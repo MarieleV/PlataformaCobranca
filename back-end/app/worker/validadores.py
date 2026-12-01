@@ -59,7 +59,7 @@ def _digito(soma: int) -> int:
 def _cpf_valido(cpf: str) -> bool:
     d1 = _digito(sum(int(cpf[i]) * (10 - i) for i in range(9)))
     d2 = _digito(sum(int(cpf[i]) * (11 - i) for i in range(10)))
-    return cpf[-2:] == f"{d1}{d2}"
+    return cpf.endswith(f"{d1}{d2}")
 
 
 def _cnpj_valido(cnpj: str) -> bool:
@@ -67,7 +67,7 @@ def _cnpj_valido(cnpj: str) -> bool:
     pesos2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
     d1 = _digito(sum(int(cnpj[i]) * pesos1[i] for i in range(12)))
     d2 = _digito(sum(int(cnpj[i]) * pesos2[i] for i in range(13)))
-    return cnpj[-2:] == f"{d1}{d2}"
+    return cnpj.endswith(f"{d1}{d2}")
 
 
 def validar_cpf_cnpj(documento: str | None) -> bool:
