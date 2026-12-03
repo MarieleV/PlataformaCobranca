@@ -7,11 +7,18 @@ Dois grupos, ambos no registro próprio `REGISTRO`:
   para qualquer processo (API e workers Celery são processos separados, e
   contadores em memória de um não enxergariam o outro) e sobrevivem a reinícios.
   São `gauge` porque o direito de exclusão (LGPD) pode reduzir os totais.
+
+Com vários processos da API (`uvicorn --workers 2` em produção), cada um tem
+seus próprios contadores HTTP, e cada scrape cairia em um processo diferente.
+Por isso, se `PROMETHEUS_MULTIPROC_DIR` estiver definida, o prometheus_client
+grava os valores em arquivos nessa pasta e o /metrics soma todos os processos
+(`registro_para_coleta`). A pasta precisa começar vazia (em produção, tmpfs).
 """
+import os
 from collections.abc import Iterable
 from datetime import date, datetime, timezone
 
-from prometheus_client import CollectorRegistry, Counter, Histogram
+from prometheus_client import CollectorRegistry, Counter, Histogram, multiprocess
 from prometheus_client.core import GaugeMetricFamily
 from prometheus_client.registry import Collector
 from sqlalchemy import func, select
@@ -138,3 +145,14 @@ class ColetorNegocio(Collector):
 
 
 REGISTRO.register(ColetorNegocio())
+
+
+def registro_para_coleta() -> CollectorRegistry:
+    """Registro lido pelo /metrics: o `REGISTRO` em processo único ou, no modo
+    multiprocesso, um registro novo com a soma dos processos + as de negócio."""
+    if not os.environ.get("PROMETHEUS_MULTIPROC_DIR"):
+        return REGISTRO
+    registro = CollectorRegistry()
+    multiprocess.MultiProcessCollector(registro)
+    registro.register(ColetorNegocio())
+    return registro

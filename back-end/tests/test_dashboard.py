@@ -323,3 +323,21 @@ def test_metrics_continua_respondendo_se_o_banco_falhar(client, monkeypatch):
     t = client.get("/metrics").text
     assert _valor(t, "cobranca_coleta_ok") == 0
     assert "cobranca_http_requests_total" in t
+
+
+def test_metrics_multiprocesso_soma_os_processos_da_api(client, monkeypatch, tmp_path):
+    """Produção roda a API com 2 workers: o /metrics soma os contadores de todos."""
+    from prometheus_client import CollectorRegistry, Counter, values
+
+    monkeypatch.setenv("PROMETHEUS_MULTIPROC_DIR", str(tmp_path))
+    for pid, quantidade in ((101, 3), (202, 4)):  # dois "processos" da API
+        monkeypatch.setattr(values, "ValueClass", values.MultiProcessValue(lambda pid=pid: pid))
+        contador = Counter(
+            "cobranca_http_requests_total", "teste", ["metodo", "rota", "status"],
+            registry=CollectorRegistry(),
+        )
+        contador.labels("GET", "/teste", "200").inc(quantidade)
+
+    t = client.get("/metrics").text
+    assert _valor(t, 'cobranca_http_requests_total{metodo="GET",rota="/teste",status="200"}') == 7
+    assert _valor(t, "cobranca_coleta_ok") == 1  # as de negócio continuam lá

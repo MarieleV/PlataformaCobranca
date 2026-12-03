@@ -170,8 +170,8 @@ Pontos de controle:
 | **RNF04** — JWT curto + refresh token | Atendido (cookies `Secure`/`httpOnly` sob HTTPS) |
 | **RNF05** — criptografia em repouso | Atendido (RDS e disco criptografados + valor da dívida cifrado pela aplicação) |
 | **RNF07** — CI/CD bloqueia deploy sem testes/Quality Gate | Atendido (deploy depende dos quatro jobs e da `main` protegida) |
-| **RNF09** — tudo em contêineres com Docker Compose | Atendido (seis serviços no Compose; o banco é gerenciado, ver desvios) |
-| **RNF08** — métricas Prometheus | A API expõe `/metrics`; o Prometheus/Grafana roda no ambiente local, não em produção (ver limitações) |
+| **RNF09** — tudo em contêineres com Docker Compose | Atendido (oito serviços no Compose, incluindo Prometheus e Grafana; o banco é gerenciado, ver desvios) |
+| **RNF08** — métricas Prometheus | Atendido: Prometheus coleta o `/metrics` da API e o Grafana mostra o painel pronto, ambos na EC2 e sem acesso pela internet (só por túnel SSH) |
 | **RNF01 / RNF02** — 100 usuários simultâneos, P95 < 300 ms | Atendido no ambiente local em 23/11/2026: 100 usuários, P95 de 75–99 ms (225 ms com a base de ~55.000 devedores) e 0% de falhas (k6, [`carga/`](../carga/README.md#resultados)) |
 | **RNF03** — lotes de até 50.000 registros | Atendido no ambiente local em 23/11/2026: 50.000 registros em 115,7 s (~25.900/min), 0 rejeitados ([`carga/`](../carga/README.md#rnf03-lote-de-50000-registros)) |
 | **M6** — Deploy com Docker e HTTPS | Concluído em 17/11/2026 |
@@ -190,7 +190,7 @@ Pontos de controle:
 ## 9. Limitações conhecidas
 
 - **Instância única.** Uma só EC2 e banco Single-AZ: uma falha da máquina ou da zona tira o sistema do ar até a recuperação. Adequado para o TCC; uso real pediria múltiplas zonas.
-- **Observabilidade fora da produção.** Prometheus e Grafana não foram implantados na AWS para não disputar a memória da `t3.small`; as métricas são demonstradas no ambiente local.
+- **Observabilidade enxuta.** Prometheus e Grafana rodam na mesma EC2, com limite de 300 MB de memória cada e 15 dias de histórico, sem alertas configurados. O Grafana só é acessível por túnel SSH (não há endereço público nem login integrado ao sistema).
 - **CPU com créditos.** No modo Padrão, a `t3.small` fica mais lenta quando esgota os créditos de CPU; testes de carga longos contra produção podem medir essa limitação, e não a aplicação.
 - **Disparos reais.** O SendGrid foi validado em produção em 24/11/2026 (e-mail de teste recebido) e na demonstração de 30/11/2026, com a régua disparando para 3 destinatários reais (seção 10.1); ele é ligado só em demonstrações, com base controlada. SMS e WhatsApp (Twilio) seguem simulados: a conta Twilio não foi configurada, e o WhatsApp em produção exige templates aprovados pela Meta.
 - **Status "entregue".** Depende de webhooks dos provedores, não implementados: "enviado" significa aceito pelo provedor.
@@ -217,6 +217,7 @@ Capturas sugeridas (não incluem segredos; antes de capturar, confira que nenhum
 | 11 | Orçamento configurado | Console AWS → Billing → Budgets |
 | 12 | E-mail real entregue pelo SendGrid | SendGrid → Activity, filtrado pelo e-mail do teste (status *Delivered*); de preferência o envio da demonstração com a régua, não só o do `testar_provedores` |
 | 13 | E-mail recebido | Caixa de entrada com a mensagem da régua (oculte o endereço pessoal, se quiser) |
+| 14 | Painel do Grafana em produção | Túnel SSH (`deploy/README.md` → "Grafana") e http://localhost:3000, painel "Plataforma de Cobrança · Monitoramento" |
 
 ### 10.1 Demonstração com envio real (30/11/2026)
 

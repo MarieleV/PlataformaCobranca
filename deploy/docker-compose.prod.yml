@@ -4,6 +4,8 @@
 #   internet ──443──> web (Caddy: front + HTTPS) ──> api ──> RDS PostgreSQL (TLS)
 #                                                     │
 #                         worker / beat (Celery) ─────┤──> redis, rabbitmq (locais)
+#                                                     │
+#   túnel SSH ──127.0.0.1:3000──> grafana ──> prometheus ──/metrics──┘
 #
 # O PostgreSQL NÃO roda aqui: é o RDS (DATABASE_URL no .env).
 name: cobranca
@@ -76,6 +78,11 @@ services:
       # Confia no X-Forwarded-For do Caddy: o IP real do usuário vai para o
       # bloqueio de login e a auditoria. Seguro porque a porta 8000 não é publicada.
       FORWARDED_ALLOW_IPS: "*"
+      # Com 2 workers, o /metrics soma os contadores HTTP dos dois processos
+      # (app/core/metricas.py). A pasta é tmpfs: começa vazia a cada reinício.
+      PROMETHEUS_MULTIPROC_DIR: /tmp/metricas
+    tmpfs:
+      - /tmp/metricas
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
       interval: 15s
@@ -114,9 +121,60 @@ services:
         condition: service_healthy
     <<: *logs
 
+  # --- Monitoramento (RNF08) ---
+  # Nenhuma porta aberta para a internet: o Grafana só escuta no 127.0.0.1 da
+  # EC2 e é acessado por túnel SSH (deploy/README.md → "Grafana"). Não abra a
+  # 3000 no security group nem crie rota para ele no Caddyfile.
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    # Grava o token do /metrics num arquivo lido pelo prometheus.yml
+    # (credentials_file) e sobe o Prometheus. "$$" = "$" para o sh do container.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf '%s' "$$METRICS_TOKEN" > /prometheus/metrics_token
+        && exec /bin/prometheus
+        --config.file=/etc/prometheus/prometheus.yml
+        --storage.tsdb.path=/prometheus
+        --storage.tsdb.retention.time=15d
+    environment:
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    mem_limit: 300m
+    depends_on:
+      api:
+        condition: service_healthy
+    <<: *logs
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    restart: unless-stopped
+    environment:
+      # Só vale na criação do volume grafana_data; depois, troque pela tela.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?defina GRAFANA_ADMIN_PASSWORD no .env}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/cobranca.json
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PLUGIN_ADMIN_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3000:3000" # só localhost da EC2 (túnel SSH)
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    mem_limit: 300m
+    depends_on:
+      - prometheus
+    <<: *logs
+
 volumes:
   uploads_data:
   redis_data:
   rabbitmq_data:
   caddy_data:
   caddy_config:
+  prometheus_data:
+  grafana_data:
