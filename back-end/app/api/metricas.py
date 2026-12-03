@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from app.core.config import settings
-from app.core.metricas import REGISTRO
+from app.core.metricas import registro_para_coleta
 
 router = APIRouter(tags=["Métricas"])
 
@@ -26,4 +26,4 @@ def metricas(request: Request) -> Response:
                 detail="Token de métricas inválido",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-    return Response(generate_latest(REGISTRO), media_type=CONTENT_TYPE_LATEST)
+    return Response(generate_latest(registro_para_coleta()), media_type=CONTENT_TYPE_LATEST)
