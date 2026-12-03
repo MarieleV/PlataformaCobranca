@@ -1,0 +1,18 @@
+# Prometheus de PRODUÇÃO (RNF08). O CI copia esta pasta para
+# ~/cobranca/monitoring/prometheus/ na EC2. O de desenvolvimento é
+# back-end/monitoring/prometheus.yml.
+#
+# O token do /metrics (METRICS_TOKEN do .env) não fica aqui: o container o grava
+# em /prometheus/metrics_token ao subir (ver docker-compose.prod.yml). Com o
+# token vazio, o cabeçalho vai vazio e a API (sem METRICS_TOKEN) não o confere.
+global:
+  scrape_interval: 30s
+
+scrape_configs:
+  - job_name: cobranca-api # o painel do Grafana usa este nome (up{job="cobranca-api"})
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /prometheus/metrics_token
+    static_configs:
+      - targets: ["api:8000"]

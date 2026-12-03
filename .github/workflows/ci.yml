@@ -123,7 +123,15 @@ jobs:
         run: |
           cp .env.example .env
           sed -i 's/^RABBITMQ_PASSWORD=$/RABBITMQ_PASSWORD=ci/' .env
+          sed -i 's/^GRAFANA_ADMIN_PASSWORD=$/GRAFANA_ADMIN_PASSWORD=ci/' .env
           docker compose -f docker-compose.prod.yml config --quiet
+      - name: O prometheus.yml de produção é válido?
+        run: |
+          touch /tmp/metrics_token
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/deploy/monitoring/prometheus:/etc/prometheus:ro" \
+            -v /tmp/metrics_token:/prometheus/metrics_token:ro \
+            prom/prometheus:v2.55.1 check config /etc/prometheus/prometheus.yml
 
   front-end:
     name: Front-end (lint, tipos, testes e build)
@@ -202,15 +210,21 @@ jobs:
 
       # Sobe as imagens do commit atual. Para voltar a uma versão anterior, na EC2:
       #   cd ~/cobranca && IMAGE_TAG=<sha antigo> docker compose up -d
+      # A configuração do monitoramento vai junto (pastas montadas nos containers;
+      # o Prometheus é reiniciado para reler o prometheus.yml, o Grafana relê o
+      # painel sozinho a cada 30 s).
       - name: Atualizar os containers na EC2
         run: |
           scp deploy/docker-compose.prod.yml ec2:cobranca/docker-compose.yml
+          ssh ec2 "mkdir -p cobranca/monitoring"
+          scp -r deploy/monitoring/prometheus back-end/monitoring/grafana ec2:cobranca/monitoring/
           # REGISTRO e IMAGE_TAG são expandidos aqui no runner, de propósito
           # shellcheck disable=SC2029
           ssh ec2 "cd cobranca \
             && export REGISTRO=$REGISTRO IMAGE_TAG=$IMAGE_TAG \
             && docker compose pull --quiet \
             && docker compose up -d --remove-orphans --wait --wait-timeout 300 \
+            && docker compose restart prometheus \
             && docker image prune -f"
 
       - name: Teste de fumaça (HTTPS + /health)
