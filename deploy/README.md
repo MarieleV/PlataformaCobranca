@@ -28,7 +28,10 @@ flowchart LR
         API --> R[("redis")]
         BEAT["beat"] --> MQ
         MQ --> W["worker"]
+        PROM["prometheus"] -- "/metrics" --> API
+        GRAF["grafana<br/>só 127.0.0.1"] --> PROM
     end
+    T(["Túnel SSH"]) -. ":3000" .-> GRAF
     API & W -- "TLS :5432" --> DB[("RDS PostgreSQL 15<br/>sem acesso público")]
     GH["GitHub Actions"] -- "imagens (GHCR) + SSH" --> EC2
 ```
@@ -36,6 +39,7 @@ flowchart LR
 - **Front e API no mesmo domínio, sem prefixo.** O Caddy manda `/auth`, `/lotes`, `/devedores`, `/usuarios`, `/auditoria`, `/regras`, `/jobs`, `/dashboard` e `/health` para a API e o resto para o front. Assim o cookie de refresh (`path=/auth`) funciona, `COOKIE_SAMESITE=lax` basta e não há CORS entre origens. `/docs`, `/openapi.json` e `/metrics` **não** ficam públicos.
 - **HTTPS automático:** o Caddy obtém e renova o certificado do Let's Encrypt para o `DOMINIO`.
 - **Redis e RabbitMQ** rodam em contêiner na própria EC2 (ElastiCache e Amazon MQ custariam bem mais sem ganho para o volume do TCC).
+- **Monitoramento (RNF08):** Prometheus coleta o `/metrics` da API a cada 30 s (com o `METRICS_TOKEN`, se definido) e o Grafana mostra o painel pronto "Plataforma de Cobrança · Monitoramento". **Nenhum dos dois fica na internet**: o Grafana escuta só no `127.0.0.1` da EC2 e é aberto por túnel SSH (ver "Grafana", em Operação).
 - **Imagens** construídas pelo CI e publicadas no GitHub Container Registry (`ghcr.io/marielev/cobranca-api` e `cobranca-web`), com a tag do commit e `latest`. A EC2 só baixa e sobe.
 
 | Arquivo | Para quê |
@@ -43,6 +47,7 @@ flowchart LR
 | `docker-compose.prod.yml` | Serviços de produção (o CI copia para `~/cobranca/docker-compose.yml` na EC2) |
 | `.env.example` | Modelo do `~/cobranca/.env` da EC2 (segredos; nunca versionar) |
 | `preparar-ec2.sh` | Instala Docker + Compose e cria swap na EC2 (roda uma vez) |
+| `monitoring/prometheus/prometheus.yml` | Prometheus de produção (o CI copia para `~/cobranca/monitoring/`, junto com o painel do Grafana de `back-end/monitoring/grafana/`) |
 
 > [!WARNING]
 > **Custos.** Crie um **alerta de orçamento antes** de criar os recursos (Billing → Budgets → *Customize* → *Cost budget*), com valor mensal (ex.: US$ 16) e alertas em 80% do gasto real e 100% do previsto.
@@ -138,7 +143,7 @@ No seu PC, gere os valores (no venv do back-end):
 ```powershell
 python -c "import secrets; print(secrets.token_urlsafe(48))"                               # JWT_SECRET
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"  # ENCRYPTION_KEY
-python -c "import secrets; print(secrets.token_urlsafe(24))"                               # RABBITMQ_PASSWORD e ADMIN_SENHA_INICIAL
+python -c "import secrets; print(secrets.token_urlsafe(24))"                               # RABBITMQ_PASSWORD, ADMIN_SENHA_INICIAL e GRAFANA_ADMIN_PASSWORD
 ```
 
 > [!CAUTION]
@@ -154,7 +159,7 @@ ssh -i .\cobranca-ec2.pem ubuntu@SEU_ELASTIC_IP
 ```bash
 cd ~/cobranca
 chmod 600 .env
-nano .env   # DOMINIO, DATABASE_URL (endpoint + senha do RDS), CORS_ORIGINS=https://DOMINIO, segredos, ADMIN_SENHA_INICIAL
+nano .env   # DOMINIO, DATABASE_URL (endpoint + senha do RDS), CORS_ORIGINS=https://DOMINIO, segredos, ADMIN_SENHA_INICIAL, GRAFANA_ADMIN_PASSWORD
 ```
 
 A `ADMIN_SENHA_INICIAL` precisa de 8+ caracteres com letra e número e não pode ser `admin123` (o seed recusa em produção). Para conferir o `.env` sem expor valores: `sed -E 's/=.+/=***/' .env`.
@@ -190,8 +195,8 @@ A `ADMIN_SENHA_INICIAL` precisa de 8+ caracteres com letra e número e não pode
 
 1. Faça o merge na `main` (PR `develop` → `main`). Com os quatro checks aprovados, o job **Deploy** fica em **Aguardando**: clique em **Revisar implantações → Aprovar e implantar**. Ele então:
    1. constrói e publica as duas imagens no GHCR;
-   2. copia o `docker-compose.prod.yml` para a EC2;
-   3. roda `docker compose pull` + `up -d --wait` (a API aplica as migrações no RDS ao subir);
+   2. copia o `docker-compose.prod.yml` e a configuração do monitoramento (`monitoring/`) para a EC2;
+   3. roda `docker compose pull` + `up -d --wait` (a API aplica as migrações no RDS ao subir) e reinicia o Prometheus (relê o `prometheus.yml`);
    4. testa `https://DOMINIO/health`.
 2. Se o passo 3 falhar com erro de permissão no `pull`, confira a visibilidade dos pacotes (5.3) e clique em **Re-run failed jobs**.
 3. Crie o administrador (uma vez):
@@ -223,12 +228,35 @@ docker stats --no-stream                       # memória e CPU por contêiner
 | Ligar o envio real | `ENVIO_SIMULADO=false` e `ENVIO_REAL_CANAIS` só com os canais que têm chaves (ex.: `email`), depois `docker compose up -d`. **Só com uma base controlada**: com os e-mails fictícios dos testes, tudo volta como bounce e o SendGrid pode suspender a conta. Ver "Demonstração com envio real", abaixo |
 | Backup | Automático diário (retenção de 1 dia); snapshot manual antes de algo arriscado |
 | Créditos | Conferir o saldo no Faturamento uma vez por semana |
-| Memória no limite | Reduza `--workers` da API ou `--concurrency` do worker no `docker-compose.prod.yml`, ou suba para `t3.medium` |
+| Memória no limite | Reduza `--workers` da API ou `--concurrency` do worker no `docker-compose.prod.yml`, ou suba para `t3.medium`. Prometheus e Grafana têm limite de 300 MB cada (`mem_limit`); se preciso, `docker compose stop grafana prometheus` (o deploy seguinte os religa) |
 | Pausar para não gastar | Pare a EC2 e o RDS (o RDS religa sozinho após 7 dias) |
 | Encerrar de vez | Apague a EC2 e o RDS (snapshot final, se quiser) e **libere o Elastic IP** |
 
 > [!NOTE]
 > Nos logs, `127.0.0.1 … GET /health` a cada poucos segundos é o *healthcheck* do Docker, e um `POST /auth/refresh 401` isolado é alguém abrindo o site sem sessão. Os dois são normais.
+
+<details>
+<summary><b>Grafana (painel de monitoramento)</b></summary>
+<br/>
+
+O Grafana não tem endereço público: ele escuta só no `127.0.0.1:3000` **da EC2**, e o acesso é por um túnel SSH (o tráfego vai cifrado dentro da conexão SSH que você já usa). Não abra a porta 3000 no security group nem crie rota para ele no Caddyfile.
+
+1. No PowerShell do seu PC, abra o túnel e deixe a janela aberta:
+
+   ```powershell
+   ssh -N -o ServerAliveInterval=60 -L 3000:localhost:3000 -i "$env:USERPROFILE\.ssh\cobranca-ec2.pem" ubuntu@cobranca-tcc.duckdns.org
+   ```
+
+   (Sem saída na tela é o normal. Se o seu Grafana local estiver rodando na 3000, troque para `-L 3001:localhost:3000` e abra a 3001.)
+2. Abra <http://localhost:3000> e entre com `admin` / `GRAFANA_ADMIN_PASSWORD`. A página inicial já é o painel "Plataforma de Cobrança · Monitoramento".
+3. Para fechar, `Ctrl+C` na janela do túnel.
+
+- A `GRAFANA_ADMIN_PASSWORD` só vale na **primeira** subida (quando o volume `grafana_data` é criado). Para trocar depois, use a tela do Grafana (perfil → *Change password*).
+- O painel vem do repositório (`back-end/monitoring/grafana/provisioning/dashboards/cobranca.json`) e não é editável na tela: mude o JSON e faça o deploy.
+- Os dados do Prometheus ficam 15 dias no volume `prometheus_data`.
+- Os painéis de requisições e latência contam os 2 workers da API (modo multiprocesso do `prometheus_client`, ativado por `PROMETHEUS_MULTIPROC_DIR` no compose); o histórico HTTP zera quando a API reinicia (o `rate` do Prometheus lida com isso).
+
+</details>
 
 <details>
 <summary><b>Diagnóstico: o site não abre</b></summary>

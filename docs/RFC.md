@@ -680,6 +680,7 @@ Detalhes da produção em [`DEPLOY.md`](./DEPLOY.md).
 - [x] **RNF03:** lote de 50.000 registros processado em 115,7 s (~25.900 registros/min), 0 rejeitados, em 23/11/2026 ([resultados](../carga/README.md#rnf03-lote-de-50000-registros)).
 - [ ] **Retenção da auditoria:** a proposta previa logs por 90 dias com anonimização posterior; hoje os registros são mantidos sem expurgo automático.
 - [x] **Dependabot:** configurado em 24/11/2026 (`.github/dependabot.yml`): atualização mensal de pip, npm, GitHub Actions e imagens Docker, com PRs para a `develop` passando pelo CI.
+- [x] **Prometheus e Grafana em produção (RNF08):** implantados na EC2 em 12/2026, sem acesso pela internet (Grafana por túnel SSH); o `/metrics` soma os dois workers da API (modo multiprocesso).
 - [ ] **CSP:** o cabeçalho `Content-Security-Policy` não foi configurado (os demais cabeçalhos de segurança estão no Caddy).
 - [ ] **Status `entregue`:** depende de webhooks dos provedores; hoje "enviado" significa aceito pelo provedor.
 - [ ] **WhatsApp em produção:** exige templates aprovados pela Meta para mensagens iniciadas pela empresa.
