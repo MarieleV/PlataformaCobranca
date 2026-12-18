@@ -340,6 +340,7 @@ PlataformaCobranca/
 
 | Documento | Conteúdo |
 |---|---|
+| [**Wiki**](https://github.com/MarieleV/PlataformaCobranca/wiki) | Porta de entrada: guia de uso, arquitetura, registro de decisões (ADRs), ambiente local, API e problemas comuns |
 | [**RFC**](./docs/RFC.md) | Problema, personas, requisitos funcionais e não funcionais, regras de negócio, arquitetura (C4) e modelo de dados |
 | [**Back-end**](./back-end/DOC.md) | Execução, configuração, testes, CI/CD, métricas, regras e limitações conhecidas |
 | [**Front-end**](./front-end/README.md) | Arquitetura da SPA, integração com a API, sistema visual e testes |
