@@ -8,7 +8,7 @@ TCC da Mariele (Católica SC), com a empresa parceira Consulth. Sistema de cobra
 Repositório (raiz = esta pasta): `back-end/` (FastAPI) e `front-end/` (React).
 
 ## Situação atual (atualizado em 18/12/2026)
-- **Demo Day (avaliação técnica com pôster) já realizado em 15/12/2026.** Prova de autoria já aprovada (30/11). Guia de estudo em `docs/ESTUDO-DEMODAY.md` (organizado pelos 6 critérios da banca; complementa o `docs/ESTUDO-PROVA-AUTORIA.md`). Um PDF dos dois juntos para impressão foi gerado em `C:\Users\mariele.vieira\Desktop\TCC\Caderno-estudo-DemoDay.pdf` (PC do trabalho, fora do repositório).
+- **Demo Day (avaliação técnica com pôster) já realizado em 15/12/2026.** Prova de autoria já aprovada (30/11). Os guias de estudo foram removidos de `docs/` em 18/12/2026 (continuam no histórico do git).
 - **Em andamento: deploy do Grafana em produção**, a terminar no PC de casa (a chave SSH só está lá). Ver "Retomar aqui (14/12/2026)" em "Próximos passos".
 - Na `main` desde 24/11: PRs #53–#56 (issues de manutenibilidade do SonarCloud e erros HTTP documentados no OpenAPI).
 - **Back-end e front-end concluídos**, na `main` (front pelo PR #25; não há mais mocks nas telas).
@@ -144,7 +144,7 @@ React 19 + Vite 8 + TypeScript + Tailwind v4 + Recharts, porta 8443, Node.js 22 
 
 ### Retomar aqui (escrito em 14/12/2026; o Demo Day já passou e o deploy do Grafana continua pendente em 18/12)
 Objetivo: Grafana de produção no ar. Estado ao sair do PC do trabalho:
-- **Parte 1 feita:** `feature/docs-estudo-demoday` mergeada na `develop`, `develop` atualizada com a `main` (`git merge origin/main`) e enviada. `develop` está 0 atrás da `main`; o que vai no PR: Grafana/Prometheus de produção (`feature/painel-grafana`, `feature/grafana-producao`), métricas multiprocesso da API e o guia do Demo Day. Sem migração nem mudança no Caddyfile; muda o `deploy/docker-compose.prod.yml` (deploy sensível).
+- **Parte 1 feita:** `feature/docs-estudo-demoday` mergeada na `develop`, `develop` atualizada com a `main` (`git merge origin/main`) e enviada. `develop` está 0 atrás da `main`; o que vai no PR: Grafana/Prometheus de produção (`feature/painel-grafana`, `feature/grafana-producao`) e métricas multiprocesso da API. Sem migração nem mudança no Caddyfile; muda o `deploy/docker-compose.prod.yml` (deploy sensível).
 - **Chave SSH** (`cobranca-ec2.pem`) só no PC de casa (`C:\Users\silva\.ssh\`). No PC do trabalho não há como entrar na EC2.
 - **Faltam, nesta ordem (no PC de casa):**
   1. `git switch develop; git pull` (trazer o commit deste arquivo).
@@ -156,7 +156,6 @@ Objetivo: Grafana de produção no ar. Estado ao sair do PC do trabalho:
   7. Túnel no PC (`ssh -N -o ServerAliveInterval=60 -L 3000:localhost:3000 -i "$env:USERPROFILE\.ssh\cobranca-ec2.pem" ubuntu@cobranca-tcc.duckdns.org`) → http://localhost:3000, `admin` + a senha. Gráficos começam vazios: navegar no site e esperar 5–10 min. Tirar o print 14 do `docs/DEPLOY.md`.
   8. Depois do merge: `git switch develop; git pull; git merge origin/main --no-edit; git push origin develop`. Marcar o item 3 abaixo como feito.
 - **Se der errado:** deploy vermelho "defina GRAFANA_ADMIN_PASSWORD" = falta a linha no `.env` (corrigir e *Re-run failed jobs*; os containers antigos seguem no ar); memória no limite = `docker compose stop grafana prometheus` e mostrar o Grafana local na banca; senha perdida = `docker compose exec grafana grafana cli admin reset-admin-password NOVA`.
-- **Checklist do Demo Day** (§1 do `docs/ESTUDO-DEMODAY.md`): site no PC e no celular com dados móveis, EC2 com a imagem da `main`, dados de demonstração bonitos (lote com erros, 3 regras ativas por canal, jobs, dashboard preenchido; envio continua simulado), QR Code do pôster testado.
 - **Também pendentes (se der tempo hoje):** trocar a chave do SendGrid (ver abaixo); opcional: criar a Wiki do GitHub com uma página apontando para RFC/DEPLOY/READMEs (o Portfolio Directions marca "documentação em wiki" como obrigatória).
 - **Não mergear antes do Demo Day** os 4 PRs abertos do Dependabot (inclui `python-3.15-slim` no Dockerfile); revisar depois.
 
