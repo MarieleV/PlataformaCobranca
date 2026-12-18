@@ -7,8 +7,8 @@ TCC da Mariele (Católica SC), com a empresa parceira Consulth. Sistema de cobra
 
 Repositório (raiz = esta pasta): `back-end/` (FastAPI) e `front-end/` (React).
 
-## Situação atual (atualizado em 14/12/2026)
-- **Demo Day (avaliação técnica com pôster) em 15/12/2026.** Prova de autoria já aprovada (30/11). Guia de estudo em `docs/ESTUDO-DEMODAY.md` (organizado pelos 6 critérios da banca; complementa o `docs/ESTUDO-PROVA-AUTORIA.md`). Um PDF dos dois juntos para impressão foi gerado em `C:\Users\mariele.vieira\Desktop\TCC\Caderno-estudo-DemoDay.pdf` (PC do trabalho, fora do repositório).
+## Situação atual (atualizado em 18/12/2026)
+- **Demo Day (avaliação técnica com pôster) já realizado em 15/12/2026.** Prova de autoria já aprovada (30/11). Guia de estudo em `docs/ESTUDO-DEMODAY.md` (organizado pelos 6 critérios da banca; complementa o `docs/ESTUDO-PROVA-AUTORIA.md`). Um PDF dos dois juntos para impressão foi gerado em `C:\Users\mariele.vieira\Desktop\TCC\Caderno-estudo-DemoDay.pdf` (PC do trabalho, fora do repositório).
 - **Em andamento: deploy do Grafana em produção**, a terminar no PC de casa (a chave SSH só está lá). Ver "Retomar aqui (14/12/2026)" em "Próximos passos".
 - Na `main` desde 24/11: PRs #53–#56 (issues de manutenibilidade do SonarCloud e erros HTTP documentados no OpenAPI).
 - **Back-end e front-end concluídos**, na `main` (front pelo PR #25; não há mais mocks nas telas).
@@ -142,8 +142,8 @@ React 19 + Vite 8 + TypeScript + Tailwind v4 + Recharts, porta 8443, Node.js 22 
 
 ## Próximos passos (retomar daqui)
 
-### Retomar aqui (14/12/2026, véspera do Demo Day)
-Objetivo: Grafana de produção no ar **hoje** (o critério 4 da banca cita Prometheus/Grafana). **Não** fazer deploy na manhã do Demo Day. Estado ao sair do PC do trabalho:
+### Retomar aqui (escrito em 14/12/2026; o Demo Day já passou e o deploy do Grafana continua pendente em 18/12)
+Objetivo: Grafana de produção no ar. Estado ao sair do PC do trabalho:
 - **Parte 1 feita:** `feature/docs-estudo-demoday` mergeada na `develop`, `develop` atualizada com a `main` (`git merge origin/main`) e enviada. `develop` está 0 atrás da `main`; o que vai no PR: Grafana/Prometheus de produção (`feature/painel-grafana`, `feature/grafana-producao`), métricas multiprocesso da API e o guia do Demo Day. Sem migração nem mudança no Caddyfile; muda o `deploy/docker-compose.prod.yml` (deploy sensível).
 - **Chave SSH** (`cobranca-ec2.pem`) só no PC de casa (`C:\Users\silva\.ssh\`). No PC do trabalho não há como entrar na EC2.
 - **Faltam, nesta ordem (no PC de casa):**
@@ -193,6 +193,7 @@ Faltam, nesta ordem:
 Rotina de produção: acompanhar os créditos no Faturamento uma vez por semana; snapshot manual do RDS antes de mudanças arriscadas; no fim do TCC, desabilitar a proteção contra exclusão (se ligada), apagar EC2 e RDS e **liberar o Elastic IP**.
 
 ## Documentação
+- **Wiki do GitHub** (https://github.com/MarieleV/PlataformaCobranca/wiki, criada em 12/2026): porta de entrada, com guia de uso, arquitetura, ADRs, ambiente local, API, deploy e problemas comuns. É um repositório git **separado** (`PlataformaCobranca.wiki.git`, branch `master`), clonado ao lado do projeto em `PlataformaCobranca.wiki/`; push nela publica na hora, sem PR nem CI. Explica e orienta; a especificação continua nos arquivos abaixo e, em divergência, vale o repositório. Ao mudar regra, rota, perfil ou deploy, atualize também a página correspondente. Decisão técnica nova = novo ADR em `Registro-de-ADRs.md`.
 - `README.md`: visão geral, como rodar, status do projeto.
 - `back-end/DOC.md`: execução, testes, CI/CD, métricas, regras e limitações conhecidas.
 - `front-end/README.md` e `front-end/ROTEIRO_TESTES.md`: front e roteiro de teste manual.
